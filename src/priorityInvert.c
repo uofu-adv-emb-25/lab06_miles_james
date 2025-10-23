@@ -16,63 +16,57 @@ SemaphoreHandle_t xSemaphore;
 #define PREEMPT2_TASK_PRIORITY     ( tskIDLE_PRIORITY + 2UL )
 #define PREEMPT3_TASK_PRIORITY     ( tskIDLE_PRIORITY + 1UL )
 #define SUPERVISOR_TASK_STACK_SIZE configMINIMAL_STACK_SIZE
-#define PREEMPT_TASK_STACK_SIZE configMINIMAL_STACK_SIZE
+#define PREEMPT_TASK_STACK_SIZE (configMINIMAL_STACK_SIZE)
 
+#define MS(ms) pdMS_TO_TICKS(ms)
 
 void preemptive_task_three(__unused void *params) 
 {
-    // printf("Task three attempting to take semaphore\n");
-    // if (xSemaphoreTake(xSemaphore, (TickType_t) 0) == pdTRUE) {
-    //     printf("Task three successfully took semaphore\n");
-    //     for (int i = 0; i < 10000; i++) {
-    //         int currentTick = xTaskGetTickCount() * (1/configTICK_RATE_HZ) * 1000;
-    //         printf("It is now %d and I'm on task three\n", currentTick);
-    //     }  
-    // }
-    // else
-    // {
-    //     printf("Task three failed to take semaphore\n");
-    // }
-    if (xSemaphoreTake(xSemaphore, (TickType_t) 10) == pdTRUE) {
-        int currentTick = xTaskGetTickCount() * (1/configTICK_RATE_HZ) * 1000;
-        printf("It is now %d and I'm on task two\n", currentTick);
+    printf("Task three attempting to take semaphore\n");
+    if (xSemaphoreTake(xSemaphore, (TickType_t) 10) == pdTRUE) 
+    {
+        printf("Task three successfully took semaphore\n");
+        vTaskDelay(MS(200));
         xSemaphoreGive(xSemaphore);
-    }  
+        printf("Task three released semaphore\n");
+    }
+    else
+    {
+        printf("Task three failed to take semaphore\n");
+    }
+
     while (1)
     {
-        vTaskDelay(1);
+        vTaskDelay(MS(1));
     }
 }
 
 void preemptive_task_two(__unused void *params) 
 {
     printf("Task two taking up computing resources\n");
+    vTaskDelay(MS(1));
+    
     while(1)
     {
-        int currentTick = xTaskGetTickCount() * (1/configTICK_RATE_HZ) * 1000;
-        printf("It is now %d and I'm on task two\n", currentTick);
+      __nop();
     }
 }
 
 void preemptive_task_one(__unused void *params) 
 {
     printf("Task one attempting to take semaphore\n");
-    if (xSemaphoreTake(xSemaphore, (TickType_t) 100) == pdTRUE) 
+    if (xSemaphoreTake(xSemaphore, (TickType_t) 2000) == pdTRUE) 
     {
-        printf("Task two successfully took semaphore\n");
-        for (int i = 0; i < 100; i++) 
-        {
-            int currentTick = xTaskGetTickCount() * (1/configTICK_RATE_HZ) * 1000;
-            printf("It is now %d and I'm on task one\n", currentTick);
-        } 
+        printf("Task one successfully took semaphore\n");
     }
     else
     {
         printf("Task one failed to take semaphore\n");
     }
+
     while (1)
     {
-        vTaskDelay(1);
+        vTaskDelay(MS(1));
     }
 
 }
@@ -80,26 +74,27 @@ void preemptive_task_one(__unused void *params)
 
 void supervisor_task(__unused void *params) 
 {
-    printf("Began supervisor task!");
     // Start task 3 first so that it claims the semaphore
     xTaskCreate(preemptive_task_three, "Preempt3Thread",
                 PREEMPT_TASK_STACK_SIZE, NULL, PREEMPT3_TASK_PRIORITY, NULL);
     
-    printf("Created task three!");
-
-    vTaskDelay(500 / portTICK_PERIOD_MS);
-
-    // Take processing resources from task 3, inducing priority inversion
-    //xTaskCreate(preemptive_task_two, "Preempt2Thread",
-    //            PREEMPT_TASK_STACK_SIZE, NULL, PREEMPT2_TASK_PRIORITY, NULL);
+    vTaskDelay(MS(100));
 
     // Let task 1 block after attempting to claim semaphore
     xTaskCreate(preemptive_task_one, "Preempt1Thread",
                 PREEMPT_TASK_STACK_SIZE, NULL, PREEMPT1_TASK_PRIORITY, NULL);
 
+    vTaskDelay(MS(20));
+
+    // Take processing resources from task 3, inducing priority inversion
+    xTaskCreate(preemptive_task_two, "Preempt2Thread",
+               PREEMPT_TASK_STACK_SIZE, NULL, PREEMPT2_TASK_PRIORITY, NULL);
+
+               
+    // Yield to other tasks
     while(1)
     {
-        taskYIELD();
+        vTaskDelay(MS(1));
     }
 }
 
@@ -112,6 +107,7 @@ int main( void )
     if (xSemaphore)
     {
         printf("Created semaphore\n");
+        xSemaphoreGive(xSemaphore);
     }
     else
     {
