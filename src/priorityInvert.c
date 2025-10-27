@@ -103,11 +103,13 @@ int main( void )
     stdio_init_all();
     sleep_ms(5000);
 
-    xSemaphore = xSemaphoreCreateBinary();
+    // xSemaphore = xSemaphoreCreateBinary();
+    xSemaphore = xSemaphoreCreateMutex();
+
     if (xSemaphore)
     {
         printf("Created semaphore\n");
-        xSemaphoreGive(xSemaphore);
+        // xSemaphoreGive(xSemaphore);
     }
     else
     {
