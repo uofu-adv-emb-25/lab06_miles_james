@@ -1,18 +1,18 @@
 # This is the main binary. List your C files here.
-add_executable(busy_funcs
-    busy_funcs.c
+add_executable(priorityInvert
+    priorityInvert.c
     )
 
-pico_set_program_name(busy_funcs "test")
-pico_set_program_version(busy_funcs "0.1")
+pico_set_program_name(priorityInvert "test")
+pico_set_program_version(priorityInvert "0.1")
 
 # Modify the below lines to enable/disable output over UART/USB.
 # These are mutually exclusive, only set one.
-pico_enable_stdio_uart(busy_funcs 0)
-pico_enable_stdio_usb(busy_funcs 1)
+pico_enable_stdio_uart(priorityInvert 0)
+pico_enable_stdio_usb(priorityInvert 1)
 
 # Add the libraries to the build
-target_link_libraries(busy_funcs PRIVATE
+target_link_libraries(priorityInvert PRIVATE
   pico_stdlib
   pico_multicore
   pico_async_context_freertos
@@ -23,17 +23,17 @@ target_link_libraries(busy_funcs PRIVATE
 # variable will be set and the wireless libraries added.
 if(PICO_CYW43_SUPPORTED)
     # For led support on pico_w
-    target_link_libraries(busy_funcs PRIVATE
+    target_link_libraries(priorityInvert PRIVATE
         pico_cyw43_arch_none
     )
 endif()
 
 # Another pico macro which generates the uf2 file in addition to the elf
-pico_add_extra_outputs(busy_funcs)
+pico_add_extra_outputs(priorityInvert)
 
 find_program(OPENOCD openocd)
 find_program(PICOTOOL picotool)
 
-add_custom_target(flash ${PICOTOOL} load -f $<TARGET_FILE:busy_funcs> DEPENDS busy_funcs)
+add_custom_target(flash ${PICOTOOL} load -f $<TARGET_FILE:priorityInvert> DEPENDS priorityInvert)
 
-add_custom_target(openocd_flash ${OPENOCD} -s ${OPENOCD_PATH} -f interface/cmsis-dap.cfg -f target/rp2040.cfg -c 'adapter speed 5000; program "$<TARGET_FILE:busy_funcs>" verify reset exit' DEPENDS busy_funcs)
+add_custom_target(openocd_flash ${OPENOCD} -s ${OPENOCD_PATH} -f interface/cmsis-dap.cfg -f target/rp2040.cfg -c 'adapter speed 5000; program "$<TARGET_FILE:priorityInvert>" verify reset exit' DEPENDS priorityInvert)
